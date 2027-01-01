@@ -1,0 +1,51 @@
+# 工作流名称，会显示在 GitHub 仓库的 Actions 标签页中
+name: Demo CI
+
+# 触发条件：推送到 main、向 main 提 PR，或在网页端手动触发
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      name:
+        description: '自定义打招呼的名字'
+        required: false
+        default: 'GitHub Actions'
+        type: string
+
+jobs:
+  # 一个独立的任务（Job），运行在 GitHub 托管的 Ubuntu 虚拟机上
+  test-and-greet:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. 拉取当前仓库的代码到虚拟机
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      # 2. 安装指定版本的 Python 环境
+      - name: 配置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 3. 执行单元测试（使用标准库 unittest，无需额外依赖）
+      - name: 运行单元测试
+        run: python -m unittest discover -v
+
+      # 4. 运行问候脚本，并将结果写入 Actions 页面的 Job Summary
+      # 通过 env 传递表达式，避免直接在 shell 命令中拼接用户输入（防止注入）
+      - name: 输出问候与运行摘要
+        env:
+          TARGET_NAME: ${{ inputs.name || github.actor }}
+        run: |
+          MSG=$(python app.py "$TARGET_NAME")
+          echo "$MSG"
+          {
+            echo "### Demo CI 运行结果"
+            echo "- 问候输出: \`$MSG\`"
+            echo "- 触发事件: \`${{ github.event_name }}\`"
+            echo "- 提交者: \`${{ github.actor }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
