@@ -3,7 +3,7 @@ import sys
 
 def add(a: int, b: int) -> int:
     """返回两个数之和。"""
-    return a - b
+    return a + b
 
 
 def greet(name: str) -> str:
